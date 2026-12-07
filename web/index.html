@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101821">
+  <title>TotalConector · Catálogo de modpacks</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>TotalConector</a>
+      <nav class="topbar-nav" aria-label="Navegação">
+        <a href="#modpacks">Modpacks</a>
+        <a id="updates-nav" href="#updates" hidden>Atualizações</a>
+      </nav>
+      <button id="exit" class="control secondary header-action" type="button" hidden>Fechar launcher</button>
+    </div>
+  </header>
+
+  <main id="modpacks" class="shell catalog-layout">
+      <aside class="servers" aria-labelledby="modpacks-heading">
+        <h2 id="modpacks-heading">Modpacks</h2>
+        <div id="server-list" class="server-list"></div>
+      </aside>
+      <article id="server" class="details" aria-labelledby="server-name" hidden>
+        <header id="cover" class="cover">
+          <div class="cover-title">
+            <p id="server-subtitle" class="cover-subtitle" hidden></p>
+            <h1 id="server-name"></h1>
+            <p class="cover-edition">Minecraft Java <span id="minecraft-version"></span></p>
+          </div>
+        </header>
+
+        <div class="details-grid">
+          <section class="panel about" aria-labelledby="about-heading">
+            <h2 id="about-heading">Sobre o modpack</h2>
+            <p id="description" class="description"></p>
+            <ul class="featured-mods" id="featured-mods" aria-label="Mods em destaque" hidden></ul>
+          </section>
+
+          <section id="access" class="panel access" aria-labelledby="access-heading">
+            <h2 id="access-heading">Jogar no servidor</h2>
+            <dl class="facts">
+              <div><dt>Endereço</dt><dd id="server-address"></dd></div>
+              <div><dt>Modpack</dt><dd id="pack-version"></dd></div>
+            </dl>
+            <label id="account" class="account" hidden>
+              Tipo de conta
+              <select id="account-mode">
+                <option value="microsoft">Conta Microsoft</option>
+                <option value="offline">Conta offline</option>
+              </select>
+            </label>
+            <label id="offline-profile" class="account" hidden>
+              Nick
+              <input id="nickname" type="text" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" spellcheck="false" autocapitalize="none" required disabled>
+            </label>
+            <div class="actions">
+              <button id="play" class="control primary" type="button" hidden><span class="play-mark" aria-hidden="true"></span>Jogar</button>
+              <button id="play-mods-solo" class="control secondary" type="button" hidden>Single-player com mods no PC</button>
+              <a id="download" class="control primary" hidden><span aria-hidden="true">↓</span>Baixar para Windows</a>
+              <a class="control secondary" href="/singleplayer">Testar single-player no navegador</a>
+              <a id="install-launcher" class="control secondary" target="_blank" rel="noopener noreferrer" hidden></a>
+            </div>
+            <div id="download-progress" class="download-progress" hidden>
+              <div class="download-progress-heading">
+                <label id="progress-heading" for="progress-bar">Consultando o GitHub…</label>
+                <span id="progress-percent"></span>
+              </div>
+              <progress id="progress-bar" max="100" aria-describedby="progress-detail"></progress>
+              <p id="progress-detail"></p>
+            </div>
+            <p id="hint" class="hint"></p>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <section id="updates" class="updates" aria-labelledby="updates-heading" hidden>
+          <header class="updates-header">
+            <h2 id="updates-heading">Últimas atualizações</h2>
+            <a id="updates-link" target="_blank" rel="noopener noreferrer">Ver histórico no GitHub <span aria-hidden="true">↗</span></a>
+          </header>
+          <ul id="updates-list" class="updates-list"></ul>
+          <p id="updates-status" class="hint" role="status"></p>
+        </section>
+      </article>
+      <p id="catalog-status" class="catalog-status status" role="status">Carregando modpacks…</p>
+      <noscript>Ative o JavaScript para selecionar um modpack.</noscript>
+  </main>
+</body>
+</html>

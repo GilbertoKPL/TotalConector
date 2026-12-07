@@ -1,0 +1,50 @@
+name: Launcher Windows
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TOTALCONECTOR_CATALOG_URL: ${{ vars.TOTALCONECTOR_CATALOG_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compilar e verificar catálogo
+        shell: pwsh
+        run: |
+          rustup update stable
+          cargo +stable build --locked --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & target/release/totalconector.exe --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item target/release/totalconector.exe TotalConector.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TotalConector-Windows-x64
+          path: TotalConector.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: TotalConector-Windows-x64
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" TotalConector.exe --verify-tag --generate-notes --latest

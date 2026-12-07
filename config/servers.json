@@ -1,0 +1,19 @@
+{
+  "launcher_url": null,
+  "servers": [
+    {
+      "id": "totalcraft-v1",
+      "name": "Totalcraft V1",
+      "subtitle": "A Era do Futuro 1",
+      "description": "Construa fábricas, gere energia e automatize a produção no Minecraft 1.5.2. Organize seus recursos em redes de armazenamento, explore as ilhas flutuantes do Aether II ou monte um foguete no Galacticraft para sair da Terra.",
+      "featured_mods": ["IndustrialCraft 2", "BuildCraft", "Applied Energistics", "Thermal Expansion"],
+      "allow_offline": true,
+      "address": "painel.redetotalcraft.com:27705",
+      "minecraft_version": "1.5.2",
+      "modpack": {
+        "repository": "GilbertoKPL/TotalCraftV1Modpack",
+        "branch": "main"
+      }
+    }
+  ]
+}

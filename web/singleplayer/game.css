@@ -1,0 +1,10 @@
+.play-page { max-width: 1080px; padding-block: 25px 40px; }
+.play-intro { display: grid; gap: 14px; }
+.play-intro h1 { margin: 5px 0 0; font-size: clamp(1.65rem, 4vw, 2.8rem); letter-spacing: -.045em; line-height: 1.1; }
+.play-intro .description { margin-top: 8px; }
+#boot-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.play-intro .status { margin: 0; }
+.game-screen { position: relative; max-width: 100%; min-height: 480px; margin-top: 16px; overflow: auto; border-radius: 12px; border: 1px solid var(--border); background: #080e13; }
+#game-display { width: 854px; height: 480px; margin-inline: auto; }
+.game-screen:fullscreen { display: grid; place-items: center; background: #05080a; }
+.game-fps { position: absolute; top: 8px; left: 8px; padding: 4px 6px; border-radius: 4px; background: #101821; color: #c7ff9d; font: 600 12px monospace; pointer-events: none; }

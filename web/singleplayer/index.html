@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101821">
+  <title>Single-player no navegador · TotalConector</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/singleplayer/game.css">
+  <script defer src="/singleplayer/game.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>TotalConector</a>
+      <a class="control secondary header-action" href="/">Voltar ao catálogo</a>
+    </div>
+  </header>
+  <main class="shell play-page">
+    <section class="panel play-intro">
+      <div>
+        <p class="cover-subtitle">Minecraft Java 1.5.2 original</p>
+        <h1>Single-player no navegador</h1>
+        <p class="description">Um teste em 854 × 480 que usa a CPU e a GPU do jogador. Os mundos ficam salvos neste navegador.</p>
+      </div>
+      <div class="actions">
+        <button id="start-game" class="control primary" type="button">Iniciar teste</button>
+        <button id="fullscreen" class="control secondary" type="button" hidden>Tela cheia</button>
+      </div>
+      <progress id="boot-progress" aria-label="Carregando o Minecraft" hidden></progress>
+      <p id="game-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <div id="game-screen" class="game-screen" hidden>
+      <div id="game-display"></div>
+      <span id="game-fps" class="game-fps" aria-label="Taxa de quadros" hidden></span>
+    </div>
+    <p class="hint">Controles de teclado e mouse · Áudio desativado nesta versão de teste</p>
+    <p class="hint">Java no navegador com <a href="https://cheerpj.com/">CheerpJ</a> e <a href="https://github.com/leaningtech/cheerpj-wasm-libs">LWJGL em WebAssembly</a>. <a href="https://www.minecraft.net/eula">Termos do Minecraft</a></p>
+  </main>
+</body>
+</html>

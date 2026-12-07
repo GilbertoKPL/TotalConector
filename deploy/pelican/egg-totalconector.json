@@ -1,0 +1,115 @@
+{
+  "_comment": "Egg do TotalConector. O instalador inclui start-totalconector.sh.",
+  "meta": {
+    "version": "PLCN_v3",
+    "update_url": null
+  },
+  "exported_at": "2026-12-06T00:00:00-03:00",
+  "name": "TotalConector - Rust Web",
+  "author": "noreply@totalconector.local",
+  "uuid": "9de09665-9c13-4cbf-9c76-16155f41f0be",
+  "description": "Hospeda o catálogo web TotalConector. Consulta o GitHub e recompila o binário Rust quando a branch recebe um novo commit.",
+  "icon": null,
+  "tags": [],
+  "features": [],
+  "docker_images": {
+    "ghcr.io/ptero-eggs/yolks:rust_latest": "ghcr.io/ptero-eggs/yolks:rust_latest"
+  },
+  "file_denylist": [],
+  "startup_commands": {
+    "Default": "bash ./start-totalconector.sh"
+  },
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\":[\"TotalConector pronto na porta\"]}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/usr/bin/env bash\nset -eu\nmkdir -p /mnt/server\ncd /mnt/server\ncat > start-totalconector.sh <<'TOTALCONECTOR_STARTUP_EOF'\n#!/usr/bin/env bash\nset -Eeuo pipefail\n\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\nroot=\"$PWD\"\nbinary=\"$root/totalconector-web\"\nversion_file=\"$root/.totalconector-version\"\nwork=''\n\nlog() { printf '[TotalConector] %s\\n' \"$*\"; }\n\ncleanup() {\n    if [[ -n \"$work\" && \"$work\" == \"$root\"/.totalconector-build.* && -d \"$work\" ]]; then\n        rm -rf -- \"$work\"\n    fi\n}\n\nrun_web() {\n    cleanup\n    work=''\n    if [[ ! -x \"$binary\" ]]; then\n        log 'Nenhum binário disponível. Corrija o erro acima e inicie novamente.'\n        exit 1\n    fi\n    unset ACCESS_TOKEN USERNAME GIT_ASKPASS GIT_TERMINAL_PROMPT\n    trap - EXIT INT TERM\n    exec \"$binary\" --web\n}\n\ntrap cleanup EXIT\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\n\nrepo=\"${GIT_ADDRESS:-}\"\nbranch=\"${BRANCH:-main}\"\nif [[ \"$repo\" =~ ^https://github\\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$ ]]; then\n    github_path=\"${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}\"\n    export LAUNCHER_DOWNLOAD_URL=\"${LAUNCHER_DOWNLOAD_URL:-https://github.com/$github_path/releases/latest/download/TotalConector.exe}\"\nelse\n    log 'Configure GIT_ADDRESS com a URL HTTPS do repositório no GitHub.'\n    run_web\nfi\n\nif [[ -x \"$binary\" && \"${AUTO_UPDATE:-1}\" != 1 ]]; then\n    log 'Atualização automática desativada. Iniciando a versão instalada.'\n    run_web\nfi\n\nif ! git check-ref-format \"refs/heads/$branch\"; then\n    log 'BRANCH inválida.'\n    run_web\nfi\n\nwork=\"$(mktemp -d \"$root/.totalconector-build.XXXXXX\")\"\ncat > \"$work/askpass\" <<'ASKPASS'\n#!/usr/bin/env bash\ncase \"$1\" in\n    *Username*) printf '%s\\n' \"${USERNAME:-x-access-token}\" ;;\n    *Password*) printf '%s\\n' \"${ACCESS_TOKEN:-}\" ;;\n    *) exit 1 ;;\nesac\nASKPASS\nchmod 700 \"$work/askpass\"\n\ngit_remote() {\n    LC_ALL=C GIT_ASKPASS=\"$work/askpass\" GIT_TERMINAL_PROMPT=0 \\\n        git -c credential.helper= \"$@\" 2> \"$work/git-error\"\n}\n\nif ! remote=\"$(git_remote ls-remote --exit-code \"$repo\" \"refs/heads/$branch\")\"; then\n    log 'Falha ao consultar o GitHub. Verifique rede, repositório, branch e permissão.'\n    run_web\nfi\n\nsha=\"${remote%%$'\\t'*}\"\nif [[ ! \"$sha\" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then\n    log 'Resposta inesperada do Git. Tentando usar a versão instalada.'\n    run_web\nfi\n\ninstalled=\"$(cat \"$version_file\" 2>/dev/null || true)\"\nif [[ -x \"$binary\" && \"$installed\" == \"$repo|$branch|$sha\" ]]; then\n    log 'Sem atualização. Iniciando a versão instalada.'\n    run_web\nfi\n\nbuild_release() {\n    log \"Baixando a branch $branch...\"\n    git init -q \"$work/repo\" || return 1\n    git_remote -C \"$work/repo\" fetch --quiet --depth=1 \"$repo\" \"refs/heads/$branch\" || return 1\n    git -C \"$work/repo\" checkout --quiet --detach FETCH_HEAD || return 1\n    sha=\"$(git -C \"$work/repo\" rev-parse HEAD)\" || return 1\n    log \"Compilando $sha...\"\n    (\n        cd -- \"$work/repo\" || exit 1\n        unset ACCESS_TOKEN USERNAME GIT_ASKPASS GIT_TERMINAL_PROMPT\n        export CARGO_HOME=\"$work/cargo\" CARGO_TARGET_DIR=\"$work/target\" CARGO_INCREMENTAL=0\n        cargo build --locked --release --bin totalconector\n    ) || return 1\n\n    test -x \"$work/target/release/totalconector\" || return 1\n    env -u ACCESS_TOKEN -u USERNAME \"$work/target/release/totalconector\" --check || return 1\n    printf '%s|%s|%s\\n' \"$repo\" \"$branch\" \"$sha\" > \"$work/version\" || return 1\n    mv -f -- \"$work/target/release/totalconector\" \"$binary\" || return 1\n    mv -f -- \"$work/version\" \"$version_file\" || return 1\n}\n\nif build_release; then\n    log 'Atualização instalada.'\nelse\n    log 'Não foi possível atualizar. Tentando usar a versão instalada.'\nfi\nrun_web\nTOTALCONECTOR_STARTUP_EOF\nchmod 755 start-totalconector.sh\nprintf '%s\\n' 'Startup instalado. A build acontece na primeira inicialização.'\n",
+      "container": "ghcr.io/ptero-eggs/installers:debian",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "sort": 1,
+      "name": "GitHub do projeto",
+      "description": "URL HTTPS do repositório do TotalConector no GitHub.",
+      "env_variable": "GIT_ADDRESS",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": false,
+      "rules": [
+        "nullable",
+        "string"
+      ]
+    },
+    {
+      "sort": 2,
+      "name": "Branch",
+      "description": "Branch que o Pelican acompanha.",
+      "env_variable": "BRANCH",
+      "default_value": "main",
+      "user_viewable": true,
+      "user_editable": false,
+      "rules": [
+        "required",
+        "string"
+      ]
+    },
+    {
+      "sort": 3,
+      "name": "Atualização automática",
+      "description": "Verifica o GitHub ao iniciar e recompila se houver novo commit.",
+      "env_variable": "AUTO_UPDATE",
+      "default_value": "1",
+      "user_viewable": true,
+      "user_editable": false,
+      "rules": [
+        "required",
+        "boolean"
+      ]
+    },
+    {
+      "sort": 4,
+      "name": "Usuário Git",
+      "description": "Usuário para acesso ao repositório privado. Vazio usa x-access-token.",
+      "env_variable": "USERNAME",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": [
+        "nullable",
+        "string"
+      ]
+    },
+    {
+      "sort": 5,
+      "name": "Token Git",
+      "description": "Token de leitura do repositório privado. Para repositório público, deixe vazio.",
+      "env_variable": "ACCESS_TOKEN",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": [
+        "nullable",
+        "string"
+      ]
+    },
+    {
+      "sort": 6,
+      "name": "Download do launcher",
+      "description": "URL HTTPS do executável público. Vazio usa o último release do repositório.",
+      "env_variable": "LAUNCHER_DOWNLOAD_URL",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": false,
+      "rules": [
+        "nullable",
+        "string"
+      ]
+    }
+  ]
+}
