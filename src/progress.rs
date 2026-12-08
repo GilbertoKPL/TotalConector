@@ -15,6 +15,17 @@ pub struct Progress {
 pub type ProgressSender = watch::Sender<Progress>;
 
 impl Progress {
+    #[cfg(windows)]
+    pub fn for_website(&self) -> crate::website::Snapshot<&'static str> {
+        crate::website::Snapshot {
+            stage: self.stage,
+            received: self.received,
+            total: self.total,
+            finished_files: self.finished_files,
+            total_files: self.total_files,
+        }
+    }
+
     pub fn stage(sender: &ProgressSender, stage: &'static str) {
         sender.send_replace(Self {
             stage,

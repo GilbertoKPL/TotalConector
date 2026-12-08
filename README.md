@@ -16,7 +16,7 @@ Para acrescentar servidores, inclua outros registros com IDs distintos em `confi
 
 O Totalcraft V1 já tem `allow_offline: true` no catálogo. Para aceitar esse acesso, ajuste `online-mode=false` em `server.properties` do servidor **Minecraft Java** e reinicie esse servidor. O catálogo web apenas mostra a opção configurada. O servidor passa a aceitar contas identificadas pelo nickname, inclusive jogadores que abrem o jogo pelo Prism com conta Microsoft. [Propriedades do servidor Minecraft](https://minecraft.wiki/w/Server.properties#Java_Edition_2)
 
-Abra o `TotalConector.exe`, informe seu **Nick** no catálogo local e clique em **Jogar**. O launcher salva o nick nesse navegador, prepara a conta offline e abre o Minecraft com o endereço do servidor. **Conta Microsoft** continua disponível no seletor e usa o Prism.
+No primeiro acesso, baixe e abra o `TotalConector.exe` uma vez. Ele registra a integração para o usuário do Windows e abre o site hospedado. Informe seu **Nick** no site e clique em **Jogar**. Nas próximas sessões, abra o site diretamente. O navegador pode pedir confirmação para abrir o aplicativo. O site salva o nick e mostra o progresso enquanto o TotalConector prepara a conta offline, atualiza o modpack e abre o Minecraft. **Conta Microsoft** usa o Prism.
 
 Na primeira execução offline, o TotalConector reutiliza um Freesm instalado ou baixa a versão portátil 2.3.2. Para o Minecraft 1.5.2, prepara o Java 8 Temurin, o cliente, as bibliotecas e os recursos oficiais que faltam. Os ZIPs do Freesm e do Java são verificados por SHA-256 e instalados em `%LOCALAPPDATA%\TotalConector\Freesm\.launcher`. Para usar uma instalação em pasta personalizada, informe o caminho completo de `freesmlauncher.exe` na variável `FREESM_LAUNCHER`. [Freesm Launcher 2.3.2](https://github.com/FreesmTeam/FreesmLauncher/releases/tag/2.3.2) · [Eclipse Temurin 8](https://github.com/adoptium/temurin8-binaries/releases/tag/jdk8u514-b01)
 
@@ -34,8 +34,8 @@ O primeiro início compila com `cargo build --locked --release`. Com `AUTO_UPDAT
 
 ## Publicar o executável Windows
 
-- No GitHub, em **Settings → Secrets and variables → Actions → Variables**, crie `TOTALCONECTOR_CATALOG_URL` com a URL pública HTTPS do catálogo, por exemplo `https://launcher.exemplo.com/api/catalog`. Assim, o executável consulta a lista mais nova a cada abertura e usa o catálogo embutido quando a consulta falha. Você também pode deixar a variável vazia para distribuir um catálogo fixo junto ao executável.
-- Faça push de uma tag como `v0.2.0`. O GitHub Actions compila e publica `TotalConector.exe` no GitHub Releases. O Pelican aponta para esse asset automaticamente. Se você hospedar o executável em outro endereço público, informe `LAUNCHER_DOWNLOAD_URL` no egg. Um repositório privado precisa desse endereço público para distribuir o executável aos jogadores. [Links para assets de releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
+- A versão padrão abre `http://panel.redetotalcraft.com:25572/` e consulta o catálogo do projeto pelo GitHub via HTTPS. Para mudar o domínio, configure `TOTALCONECTOR_CATALOG_URL` em **Settings → Secrets and variables → Actions → Variables** antes de compilar. Use a URL pública HTTPS com o caminho `/api/catalog`. O link **Jogar** deve ser aberto nesse mesmo domínio.
+- Faça push da branch com o site atualizado e da tag `v0.3.0`. O GitHub Actions compila e publica `TotalConector.exe` no GitHub Releases. Reinicie o Pelican com `AUTO_UPDATE=1` para carregar a nova versão do site. O egg gera o link da release automaticamente. Se você hospedar o executável em outro endereço público, informe `LAUNCHER_DOWNLOAD_URL` no egg. [Links para assets de releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
 - Para jogar com conta Microsoft, instale o Prism Launcher, abra `TotalConector.exe`, escolha o servidor e clique em **Jogar**. No primeiro acesso, entre com a conta Microsoft que possui Minecraft Java e siga a configuração de Java do Prism. A pasta de dados desse perfil fica em `%LOCALAPPDATA%\TotalConector\Prism`. Para uma instalação portátil do Prism, coloque o executável ao lado de `TotalConector.exe` ou indique o caminho completo na variável `PRISM_LAUNCHER`. [Opções do Prism](https://prismlauncher.org/wiki/getting-started/command-line-interface/) · [Como configurar o Java](https://prismlauncher.org/wiki/getting-started/installing-java/)
 
 ## Rodar localmente
@@ -46,13 +46,13 @@ cargo build --locked --release
 .\target\release\totalconector.exe --web
 ```
 
-Em modo web, a porta padrão é `8080`. Abra `http://localhost:8080`. Em Windows, abra o executável sem argumentos para usar o modo local. Use `cargo run -- --local` para forçar o modo local durante o desenvolvimento. O modo local prefere `127.0.0.1:37781` para manter os mundos de navegador no mesmo endereço entre sessões. Se essa porta estiver ocupada, escolhe outra porta disponível.
+Em modo web, a porta padrão é `8080`. Abra `http://localhost:8080`. No Windows, execute `TotalConector.exe --local` para abrir o catálogo local. O modo local prefere `127.0.0.1:37781` para manter os mundos de navegador no mesmo endereço entre sessões. Se essa porta estiver ocupada, escolhe outra porta disponível. Para testar a integração web na máquina de desenvolvimento, configure `TOTALCONECTOR_CATALOG_URL=http://127.0.0.1:8080/api/catalog` no ambiente de teste e use o mesmo endereço de loopback no navegador.
 
 ## Single-player no navegador
 
 No catálogo, clique em **Testar single-player no navegador** e em **Iniciar teste**. A página executa o cliente original do Minecraft Java 1.5.2 com CheerpJ, LWJGL e WebGL na máquina do jogador. O perfil inicial usa 854 × 480, gráficos rápidos, distância de renderização curta e áudio desativado. O contador mostra os FPS do jogo. Os mundos ficam no armazenamento deste navegador e deste endereço. Abra a página por HTTPS ou por um endereço de loopback local.
 
-Para jogar com o pack completo, abra o executável Windows. **Single-player com mods no PC** atualiza a mesma instância do TotalCraft V1 e abre o Minecraft no menu. **Jogar** abre a mesma instância com o endereço do servidor.
+Para jogar com o pack completo, ative o executável Windows uma vez. No site, **Single-player com mods no PC** atualiza a instância do TotalCraft V1 e abre o menu do Minecraft. **Jogar** abre a mesma instância com o endereço do servidor.
 
 O aplicativo inclui apenas o inicializador Java próprio em `web/singleplayer/boot.jar`. O navegador baixa o cliente original diretamente da Mojang. Para atualizar o inicializador após editar o Java, execute na raiz do projeto com um JDK moderno.
 

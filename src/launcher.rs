@@ -99,8 +99,12 @@ pub fn http_client() -> Result<Client> {
 
 pub async fn remote_catalog(client: &Client, url: &str) -> Result<Catalog> {
     let url = crate::catalog::UrlValue::try_from(url.to_owned())?;
+    fetch_catalog(client, url.as_url()).await
+}
+
+pub async fn fetch_catalog(client: &Client, url: &url::Url) -> Result<Catalog> {
     let mut response = client
-        .get(url.as_url().clone())
+        .get(url.clone())
         .timeout(Duration::from_secs(8))
         .send()
         .await?

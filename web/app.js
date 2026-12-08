@@ -61,11 +61,11 @@ function selectServer(server) {
   byId("server-address").textContent = server.address || "A definir";
   byId("server").hidden = false;
   byId("download").hidden = local || !catalog.launcher_url;
-  play.hidden = !local;
+  play.hidden = false;
   play.disabled = busy || closed || !server.modpack || !server.address;
-  playModsSolo.hidden = !local;
+  playModsSolo.hidden = false;
   playModsSolo.disabled = busy || closed || !server.modpack;
-  byId("account").hidden = !local || !server.allow_offline;
+  byId("account").hidden = !server.allow_offline;
   accountMode.value = server.allow_offline ? preferredMode : "microsoft";
   updateAccount();
   loadUpdates(server);
@@ -126,7 +126,7 @@ async function loadUpdates(server) {
 function updateAccount() {
   const mode = accountMode.value;
   const local = catalog.mode === "local";
-  offlineProfile.hidden = !local || mode !== "offline";
+  offlineProfile.hidden = mode !== "offline";
   nickname.disabled = offlineProfile.hidden || busy || closed;
   installLauncher.hidden = true;
 
@@ -138,9 +138,7 @@ function updateAccount() {
       ? "Informe seu nick. O launcher prepara o Freesm e o modpack automaticamente."
       : "No primeiro acesso, entre com sua conta Microsoft no Prism Launcher.";
   } else if (catalog.launcher_url) {
-    hint = selection.allow_offline
-      ? "Abra o launcher no Windows e escolha uma conta Microsoft ou offline."
-      : "Abra o launcher no Windows para instalar o modpack e jogar.";
+    hint = "Primeira vez? Baixe e abra o TotalConector no Windows. Depois, clique em Jogar aqui no site.";
   } else {
     hint = "O download do launcher para Windows ainda não foi publicado.";
   }
@@ -210,33 +208,67 @@ function showProgress(progress) {
   }
 }
 
-function followProgress() {
+function followProgress(ticket) {
   progressWatcher?.abort();
   progressWatcher = new AbortController();
-  watchProgress(progressWatcher.signal);
+  watchProgress(progressWatcher.signal, ticket);
 }
 
-async function watchProgress(signal, retries = 0) {
+function clearWebsiteTicket() {
+  try { sessionStorage.removeItem("totalconector.websiteTicket"); } catch {}
+}
+
+async function watchProgress(signal, ticket, retries = 0) {
   if (signal.aborted) return;
   try {
-    const response = await fetch("/api/progress", { signal });
+    const path = ticket ? "/api/website-progress" : "/api/progress";
+    const headers = ticket ? { Authorization: `Bearer ${ticket.token}` } : {};
+    const response = await fetch(path, { signal, headers });
+    if (ticket && response.status === 404) {
+      if (Date.now() - ticket.started < 45000) {
+        setBusy(true);
+        setTimeout(() => watchProgress(signal, ticket), 900);
+      } else {
+        clearWebsiteTicket();
+        downloadProgress.hidden = true;
+        showStatus("O TotalConector não respondeu. Abra o executável atualizado uma vez e tente de novo.", true);
+        setBusy(false);
+      }
+      return;
+    }
     if (!response.ok) throw new Error();
     const progress = await response.json();
     if (signal.aborted) return;
-    if (!progress.stage || progress.stage === "ready" || progress.stage === "error") {
-      if (progress.message) showStatus(progress.message, progress.stage === "error");
+    const terminal = {
+      ready: "Iniciando o Minecraft no Windows.",
+      ready_singleplayer: "Iniciando o Minecraft no Windows. Escolha Singleplayer no menu do jogo.",
+      error: "O TotalConector encontrou um erro ao preparar o jogo. Tente novamente.",
+      prism_required: "Instale o Prism Launcher para jogar com a conta Microsoft.",
+      profile_busy: "Feche a sessão anterior do Minecraft para iniciar outra.",
+      pack_unavailable: "O GitHub recusou a consulta do modpack. Tente novamente mais tarde.",
+    };
+    if (!progress.stage || Object.hasOwn(terminal, progress.stage)) {
+      if (progress.stage === "prism_required") {
+        installLauncher.href = "https://prismlauncher.org/download/";
+        installLauncher.textContent = "Instalar Prism Launcher";
+        installLauncher.hidden = false;
+      }
+      if (ticket) clearWebsiteTicket();
+      const message = progress.message || terminal[progress.stage];
+      if (message) showStatus(message, !progress.stage.startsWith("ready"));
       downloadProgress.hidden = true;
       setBusy(false);
       return;
     }
+    if (ticket) showStatus("");
     setBusy(true);
     downloadProgress.hidden = false;
     showProgress(progress);
-    setTimeout(() => watchProgress(signal), 400);
+    setTimeout(() => watchProgress(signal, ticket), ticket ? 1100 : 400);
   } catch {
     if (signal.aborted) return;
     if (retries < 5) {
-      setTimeout(() => watchProgress(signal, retries + 1), 600);
+      setTimeout(() => watchProgress(signal, ticket, retries + 1), 600);
       return;
     }
     showStatus("Não foi possível acompanhar o launcher. Recarregue esta página para consultar o progresso.", true);
@@ -256,7 +288,36 @@ async function playModpack(singleplayer) {
   }
   progressWatcher?.abort();
   setBusy(true);
+  installLauncher.hidden = true;
   showStatus("");
+  if (catalog.mode === "web") {
+    try {
+      const random = crypto.getRandomValues(new Uint8Array(32));
+      const token = Array.from(random, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const ticket = { token, started: Date.now() };
+      try { sessionStorage.setItem("totalconector.websiteTicket", JSON.stringify(ticket)); } catch {}
+      const query = new URLSearchParams({
+        ticket: token, server: selection.id, mode, singleplayer: String(singleplayer), site: location.origin,
+      });
+      if (payload.nickname) query.set("nickname", payload.nickname);
+      const link = byId("open-app");
+      link.href = `totalconector://play/v1?${query}`;
+      showStatus("Confirme a abertura do TotalConector se o navegador pedir.");
+      const reserve = fetch("/api/website-progress", {
+        method: "POST", headers: { Authorization: `Bearer ${token}` }, keepalive: true,
+      });
+      link.click();
+      followProgress(ticket);
+      if (!(await reserve).ok) throw new Error("O site recusou o pedido");
+    } catch {
+      progressWatcher?.abort();
+      clearWebsiteTicket();
+      downloadProgress.hidden = true;
+      showStatus("Não foi possível abrir o TotalConector. Confira se o executável atualizado já foi aberto neste PC.", true);
+      setBusy(false);
+    }
+    return;
+  }
   showProgress({ stage: "check" });
   downloadProgress.hidden = false;
   try {
@@ -328,7 +389,17 @@ async function load() {
     }
     selectServer(catalog.servers[0]);
     catalogStatus.hidden = true;
-    if (catalog.mode === "local") followProgress();
+    if (catalog.mode === "local") {
+      followProgress();
+    } else {
+      try {
+        const ticket = JSON.parse(sessionStorage.getItem("totalconector.websiteTicket"));
+        if (ticket && /^[a-f0-9]{64}$/.test(ticket.token) && Number.isFinite(ticket.started)) {
+          setBusy(true);
+          followProgress(ticket);
+        }
+      } catch {}
+    }
   } catch {
     catalogStatus.textContent = "Não foi possível carregar o catálogo. Recarregue a página para tentar novamente.";
     catalogStatus.classList.add("error");

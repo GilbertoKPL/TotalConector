@@ -5,6 +5,7 @@ mod github_pack;
 mod launcher;
 mod legacy_game;
 mod progress;
+mod website;
 
 use std::{
     collections::HashMap,
@@ -39,6 +40,7 @@ struct App {
     client: reqwest::Client,
     history: Mutex<HashMap<String, CachedUpdates>>,
     local: Option<Local>,
+    website_progress: website::WebsiteProgress,
 }
 
 struct CachedUpdates {
@@ -65,8 +67,15 @@ async fn main() {
 async fn run() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let mut catalog = Catalog::bundled()?;
+    match args.as_slice() {
+        #[cfg(windows)]
+        [] => return website::install_and_open(),
+        #[cfg(windows)]
+        [command, link] if command == "--activate-web" => return website::activate(link).await,
+        _ => (),
+    }
     let local_mode = match args.as_slice() {
-        [] => cfg!(windows),
+        [] => false,
         [mode] if mode == "--local" => true,
         [mode] if mode == "--web" => false,
         [mode] if mode == "--check" => {
@@ -125,6 +134,7 @@ async fn run() -> Result<()> {
         client,
         history: Mutex::new(HashMap::new()),
         local,
+        website_progress: website::WebsiteProgress::default(),
     });
     let mut app = Router::new()
         .route(
@@ -175,6 +185,8 @@ async fn run() -> Result<()> {
             .route("/api/play/{id}", post(play))
             .route("/api/progress", get(progress_response))
             .route("/api/exit", post(exit));
+    } else {
+        app = app.merge(website::routes());
     }
     let app = app
         .with_state(state.clone())
@@ -404,11 +416,11 @@ async fn play(
         let server = &state.catalog.servers[server_index];
         let result = start_game(&state.client, server, &options, executable, &progress).await;
         let (ok, message) = match result {
-            Ok(()) if options.singleplayer => (
+            Ok(_) if options.singleplayer => (
                 true,
                 format!("{name} aberto. Escolha Singleplayer no menu do Minecraft."),
             ),
-            Ok(()) => (true, format!("{name} aberto. Iniciando o Minecraft.")),
+            Ok(_) => (true, format!("{name} aberto. Iniciando o Minecraft.")),
             Err(error) => (false, format!("{error:#}")),
         };
         Progress::finished(&progress, ok, message.clone());
@@ -435,7 +447,7 @@ async fn start_game(
     options: &PlayOptions,
     executable: Option<std::path::PathBuf>,
     progress: &ProgressSender,
-) -> Result<()> {
+) -> Result<std::thread::JoinHandle<()>> {
     let root = options.mode.data_dir()?;
     let offline = matches!(options.mode, AccountMode::Offline);
     let profile_lock = if offline {
@@ -473,11 +485,10 @@ async fn start_game(
         server.address.as_deref()
     };
     let mut child = launcher::play(&executable, &root, &instance, address, nickname)?;
-    std::thread::spawn(move || {
+    Ok(std::thread::spawn(move || {
         let _profile_lock = profile_lock;
         let _ = child.wait();
-    });
-    Ok(())
+    }))
 }
 async fn exit(State(state): State<Arc<App>>, headers: HeaderMap) -> Response {
     let local = match local_request(&state, &headers) {
